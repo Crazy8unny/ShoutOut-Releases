@@ -1,0 +1,26 @@
+name: Publish ShoutOut debug release
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'distribution/**'
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Publish built APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          code=$(python3 -c "import json; print(int(json.load(open('distribution/manifest.json'))['versionCode']))")
+          name=$(python3 -c "import json; print(json.load(open('distribution/manifest.json'))['versionName'])")
+          tag="build-$code"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+          else
+            gh release create "$tag" distribution/shoutout-debug.apk --target "$GITHUB_SHA" --title "$name" --notes "ShoutOut debug build $code" --prerelease
+          fi
